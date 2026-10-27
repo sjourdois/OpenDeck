@@ -422,7 +422,8 @@ pub fn resolve_plugin_entry(entry: &path::Path) -> std::io::Result<Option<path::
 /// Initialise plugins from the plugins directory.
 pub fn initialise_plugins() {
 	tokio::spawn(init_websocket_server());
-	tokio::spawn(webserver::init_webserver(config_dir()));
+	// The webserver blocks while waiting for requests, so it must not occupy a Tokio worker.
+	std::thread::spawn(|| webserver::init_webserver(config_dir()));
 
 	let plugin_dir = config_dir().join("plugins");
 	let _ = fs::create_dir_all(&plugin_dir);

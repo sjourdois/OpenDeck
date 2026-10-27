@@ -15,7 +15,7 @@ fn mime(extension: &str) -> String {
 }
 
 /// Start a simple webserver to serve files of plugins that run in a browser environment.
-pub async fn init_webserver(prefix: PathBuf) {
+pub fn init_webserver(prefix: PathBuf) {
 	let prefix = prefix.canonicalize().unwrap();
 	let server = {
 		let listener = std::net::TcpListener::bind(format!("127.0.0.1:{}", *super::PORT_BASE + 2)).unwrap();
@@ -44,7 +44,7 @@ pub async fn init_webserver(prefix: PathBuf) {
 		let url = url[1..].replace('/', "\\");
 		let path = Path::new(url.trim_end_matches("|opendeck_property_inspector").trim_end_matches("|opendeck_property_inspector_child"));
 
-		if !matches!(tokio::fs::try_exists(path).await, Ok(true)) {
+		if !matches!(std::fs::exists(path), Ok(true)) {
 			let _ = request.respond(Response::empty(404));
 			continue;
 		}
@@ -74,7 +74,7 @@ pub async fn init_webserver(prefix: PathBuf) {
 		if url.ends_with("|opendeck_property_inspector") {
 			let path = &url[..url.len() - 28];
 
-			let mut content = tokio::fs::read_to_string(path).await.unwrap_or_default();
+			let mut content = std::fs::read_to_string(path).unwrap_or_default();
 			content += r#"
 				<div id="opendeck_iframe_container" style="position: absolute; z-index: 100; top: 0; left: 0; width: 100%; height: 100%; display: none;"></div>
 				<script>
@@ -150,7 +150,7 @@ pub async fn init_webserver(prefix: PathBuf) {
 		} else if url.ends_with("|opendeck_property_inspector_child") {
 			let path = &url[..url.len() - 34];
 
-			let mut content = tokio::fs::read_to_string(path).await.unwrap_or_default();
+			let mut content = std::fs::read_to_string(path).unwrap_or_default();
 			content = format!("<script>window.opener ??= window.parent;</script>{content}");
 
 			let mut response = Response::from_string(content);
@@ -172,13 +172,13 @@ pub async fn init_webserver(prefix: PathBuf) {
 			};
 
 			if mime_type.starts_with("text/") || mime_type == "image/svg+xml" {
-				let mut response = Response::from_string(tokio::fs::read_to_string(url).await.unwrap_or_default());
+				let mut response = Response::from_string(std::fs::read_to_string(url).unwrap_or_default());
 				response.add_header(access_control_allow_origin);
 				response.add_header(content_type);
 				let _ = request.respond(response);
 			} else {
-				let mut response = Response::from_file(match tokio::fs::File::open(url).await {
-					Ok(file) => file.into_std().await,
+				let mut response = Response::from_file(match std::fs::File::open(url) {
+					Ok(file) => file,
 					Err(_) => continue,
 				});
 				response.add_header(access_control_allow_origin);

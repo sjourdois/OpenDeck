@@ -23,7 +23,7 @@ OpenDeck is a Tauri desktop application for controlling Elgato Stream Deck devic
 OpenDeck acts as a **host application** that communicates with **plugins** (separate processes):
 
 1. Plugins connect via WebSocket (port dynamically allocated, starting from 57116)
-2. Static assets served via `tiny_http` webserver (port = WebSocket port + 2)
+2. Static assets served via `tiny_http` webserver on a dedicated thread, outside the Tokio runtime (port = WebSocket port + 2)
 3. Plugin property inspectors (HTML/JS) run in iframes and use separate WebSocket connections
 4. Device button presses/releases trigger events sent to plugins via WebSocket
 
